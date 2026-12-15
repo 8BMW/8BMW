@@ -89,7 +89,6 @@ def rule(x1, x2, y=.5):
 
 
 def squares(groups, gap):
-    """groups: {(delay, colour): [(x, y, w, h), ...]}"""
     out = ""
     for (delay, colour), cells in sorted(groups.items()):
         d = "".join(f"M{x:.2f} {y:.2f}h{w-gap:.2f}v{h-gap:.2f}h-{w-gap:.2f}z" for x, y, w, h in cells)
@@ -120,7 +119,6 @@ def hero():
             if not t:
                 continue
             if t < 6:
-                # the cloak comes apart at both sides
                 if rnd.random() > (min(x, n - 1 - x) + 2) / 12 + max(0, 60 - y) / 30:
                     continue
                 delay = round((1 - y / len(rows)) * 1.1 + rnd.random() * .8, 1)
@@ -149,7 +147,7 @@ def mask(cx, cy):
         for x, ch in enumerate(row):
             if ch == ".":
                 continue
-            if ch == "r":     # the red edge closes from the top down, both sides together
+            if ch == "r":
                 delay = 1.1 + y * .011
             else:
                 delay = (.2 if ch == "d" else .6) + math.hypot(x + .5 - mid_x, y - mid_y) * .012
@@ -239,9 +237,9 @@ def stack():
     for i, (key, label) in enumerate(items):
         x0, y0 = PAD + 20 + (i % per) * step, 82 + (i // per) * rh
         groups = {}
-        for x, y, t in ART["icons"][key]:
+        for x, y, colour in ART["icons"][key]:
             delay = round(.1 + i * .07 + (15 - y) * .015, 1)
-            groups.setdefault((delay, INK if t == 1 else DIM), []).append((x0 + x * c, y0 + y * c, c, c))
+            groups.setdefault((delay, colour), []).append((x0 + x * c, y0 + y * c, c, c))
         body += squares(groups, .45) + mono(x0 + 8 * c, y0 + 16 * c + 24, label, 13.5, anchor="middle")
     return svg(W, h, "Stack: " + ", ".join(label for _, label in items), body)
 
@@ -289,7 +287,6 @@ def main():
         width = "50%" if name.startswith(("site", "link")) else "100%"
         tag = f'<img src="cards/{name}.svg" width="{width}" align="top" alt="{escape(alt)}">'
         html += f'<a href="{url}">{tag}</a>' if url else tag
-    # one line, no spaces: the cards have to touch to read as a single sheet
     (ROOT / "README.md").write_text(f"<p>{html}</p>\n", encoding="utf-8", newline="\n")
     print({name: f"{len(data) // 1024} KB" for name, data, _, _ in sheet})
 
