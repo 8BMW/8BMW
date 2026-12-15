@@ -97,10 +97,12 @@ def squares(groups, gap):
     return out
 
 
-def svg(w, h, label, body, css="", top=False, bottom=False):
+def svg(w, h, label, body, css="", top=False, corner=""):
     r = 12
-    shape = (f'M0 {r if top else 0}' + (f'A{r} {r} 0 0 1 {r} 0H{w-r}A{r} {r} 0 0 1 {w} {r}' if top else f'H{w}')
-             + (f'V{h-r}A{r} {r} 0 0 1 {w-r} {h}H{r}A{r} {r} 0 0 1 0 {h-r}' if bottom else f'V{h}H0') + 'z')
+    tl = tr = r if top else 0
+    bl, br = r if corner == "left" else 0, r if corner == "right" else 0
+    shape = (f"M0 {tl}a{tl} {tl} 0 0 1 {tl} {-tl}H{w - tr}a{tr} {tr} 0 0 1 {tr} {tr}"
+             f"V{h - br}a{br} {br} 0 0 1 {-br} {br}H{bl}a{bl} {bl} 0 0 1 {-bl} {-bl}z")
     face = f"@font-face{{font-family:M;src:url(data:font/woff2;base64,{ART['mono']}) format('woff2')}}" if "<text" in body else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img">'
             f"<title>{escape(label)}</title><style>{face}{CSS}{css}</style>"
@@ -109,34 +111,23 @@ def svg(w, h, label, body, css="", top=False, bottom=False):
 
 
 def hero():
-    h, rnd, groups = 440, random.Random(3), {}
-    n = len(ART["figure"])
-    c = h / n
-    for y, row in enumerate(ART["figure"]):
+    rows, rnd, groups = ART["figure"], random.Random(3), {}
+    n, c, top = len(rows[0]), 4.6, 34
+    h, axis = round(top + len(rows) * c), 57
+    for y, row in enumerate(rows):
         for x, ch in enumerate(row):
             t = int(ch)
             if not t:
                 continue
             if t < 6:
-                # the cloak breaks up towards the lettering
-                if rnd.random() > (x + 2) / 20:
+                # the cloak comes apart at both sides
+                if rnd.random() > (min(x, n - 1 - x) + 2) / 12 + max(0, 60 - y) / 30:
                     continue
-                delay = round((1 - x / n) * .9 + rnd.random() * .9, 1)
+                delay = round((1 - y / len(rows)) * 1.1 + rnd.random() * .8, 1)
             else:
-                delay = round(2.1 + (x - 40) * .025, 1)
-            groups.setdefault((delay, FIGURE[t]), []).append((W - h + x * c, y * c, c, c))
-    body = squares(groups, .75)
-
-    em, x, y = 232, 34, 236
-    pens = [0, 413 - 35, 413 + 334 - 70, 413 + 334 + 385 - 105]
-    for i, ch in enumerate("TryZ"):
-        look = (f'class="z" fill="none" stroke="{INK}" stroke-width="7" stroke-linejoin="round" pathLength="1"' if ch == "Z"
-                else f'class="u"{after(.2 + i * .12)} fill="{INK}"')
-        body += f'<g transform="translate({x + pens[i] * em / 1000:.1f} {y}) scale({em / 1000})"><path {look} d="{ART["word"][ch]}"/></g>'
-    for i, line in enumerate(CFG["intro"]):
-        body += serif(PAD, 334 + i * 28, line, 22, INK, cls="u", delay=1.2 + i * .12)
-    css = ".z{stroke-dasharray:1;animation:z 2.2s .5s ease-in-out backwards}@keyframes z{from{stroke-dashoffset:1}}"
-    return svg(W, h, "TryZ. " + " ".join(CFG["intro"]), body, css, top=True)
+                delay = round(1.9 + (x - 40) * .025, 1)
+            groups.setdefault((delay, FIGURE[t]), []).append((W / 2 + (x - axis) * c, top + y * c, c, c))
+    return svg(W, h, CFG["name"], squares(groups, .7), top=True)
 
 
 def bat(cx, cy):
@@ -224,39 +215,83 @@ def year(cal):
     return svg(W, h, f'{cal["totalContributions"]} contributions in the last 12 months', body + squares(groups, 2.4))
 
 
-def tools():
-    h, body = 186, rule(PAD, W - PAD)
-    for i, (k, items) in enumerate(CFG["tools"]):
-        x = PAD + i * 260
-        body += mono(x, 46, k, 13)
-        for j, t in enumerate(items):
-            body += mono(x, 78 + j * 27, t, 16, INK, cls="u", delay=.1 + i * .12 + j * .06)
-    return svg(W, h, "; ".join(f'{k}: {", ".join(v)}' for k, v in CFG["tools"]), body, bottom=True)
+def about():
+    rows, step, top = CFG["about"], 46, 92
+    h = top + step * (len(rows) - 1) + 46
+    body = rule(PAD, W - PAD) + mono(PAD, 46, "about", 13)
+    for i, (sha, day, line) in enumerate(rows):
+        y, delay = top + i * step, .1 + i * .16
+        if i < len(rows) - 1:
+            body += f'<path class="i"{after(delay + .15)} d="M{PAD + 5.5} {y + 4}v{step - 17}" stroke="#55524b"/>'
+        look = f'fill="{RED}"' if i == 0 else 'fill="#97938a"'
+        body += f'<path class="i"{after(delay)} {look} d="M{PAD} {y - 11}h11v11h-11z"/>'
+        body += mono(PAD + 32, y, sha, 13.5) + serif(PAD + 112, y + 1, line, 23, cls="u", delay=delay)
+        d = date.fromisoformat(day)
+        body += mono(W - PAD, y, f"{d:%b %Y}", 13.5, anchor="end")
+    return svg(W, h, "; ".join(r[2] for r in rows), body)
+
+
+def stack():
+    items, per, c, rh = CFG["stack"], 6, 2.75, 104
+    h = 92 + rh * math.ceil(len(items) / per) - 8
+    body = rule(PAD, W - PAD) + mono(PAD, 46, "stack", 13)
+    step = (W - 2 * PAD - 16 * c - 40) / (per - 1)
+    for i, (key, label) in enumerate(items):
+        x0, y0 = PAD + 20 + (i % per) * step, 82 + (i // per) * rh
+        groups = {}
+        for x, y, t in ART["icons"][key]:
+            delay = round(.1 + i * .07 + (15 - y) * .015, 1)
+            groups.setdefault((delay, INK if t == 1 else DIM), []).append((x0 + x * c, y0 + y * c, c, c))
+        body += squares(groups, .45) + mono(x0 + 8 * c, y0 + 16 * c + 24, label, 13.5, anchor="middle")
+    return svg(W, h, "Stack: " + ", ".join(label for _, label in items), body)
+
+
+GLYPH = {
+    "globe": ["..#####..", ".#..#..#.", "#...#...#", "#########", "#...#...#", "#########", "#...#...#", ".#..#..#.", "..#####.."],
+    "download": ["....#....", "....#....", "....#....", "....#....", ".#..#..#.", "..#.#.#..", "...###...", "#...#...#", "#########"],
+}
+
+
+def button(item, right):
+    key, label, _ = item
+    w, h, bw, bh = W // 2, 136, W // 2 - PAD - 10, 60
+    x, y = (10, 38) if right else (PAD, 38)
+    ink = BG if right else INK
+    body = rule(0 if right else PAD, w - PAD if right else w)
+    body += (f'<rect x="{x}" y="{y}" width="{bw}" height="{bh}" fill="{INK}"/>' if right else
+             f'<rect x="{x + .5}" y="{y + .5}" width="{bw - 1}" height="{bh - 1}" fill="none" stroke="#55524b"/>')
+    size = 27
+    wide = sum(170 if ch == " " else ART["serif"][ch][0] for ch in label) * size / 1000
+    start = x + (bw - wide - 36) / 2
+    d = "".join(f"M{start + a * 2.4:.1f} {y + 19.5 + b * 2.4:.1f}h2v2h-2z"
+                for b, row in enumerate(GLYPH[key]) for a, ch in enumerate(row) if ch == "#")
+    body += f'<path fill="{ink}" d="{d}"/>' + serif(start + 36, y + 39, label, size, ink)
+    return svg(w, h, label, body, corner="right" if right else "left")
 
 
 def main():
     OUT.mkdir(exist_ok=True)
-    cal = calendar()
-    sites, p = CFG["sites"], CFG["project"]
-    files = {"hero": hero(), "site-1": site(sites[0], False), "site-2": site(sites[1], True),
-             "project": project(), "year": year(cal), "tools": tools()}
-    for name, data in files.items():
+    for old in OUT.glob("*.svg"):
+        old.unlink()
+    cal, sites, p, links = calendar(), CFG["sites"], CFG["project"], CFG["links"]
+    sheet = [
+        ("hero", hero(), CFG["name"], sites[0]["url"]),
+        *((f"site-{i+1}", site(s, i == 1), f'{s["name"]}. {s["line"]}', s["url"]) for i, s in enumerate(sites)),
+        ("about", about(), "; ".join(r[2] for r in CFG["about"]), None),
+        ("project", project(), f'{p["name"]}. {" ".join(p["lines"])}', p["url"]),
+        ("stack", stack(), "Stack: " + ", ".join(label for _, label in CFG["stack"]), None),
+        ("year", year(cal), "Contributions over the last year", f'https://github.com/{CFG["login"]}?tab=repositories'),
+        *((f"link-{i+1}", button(l, i == 1), l[1], l[2]) for i, l in enumerate(links)),
+    ]
+    html = ""
+    for name, data, alt, url in sheet:
         (OUT / f"{name}.svg").write_text(data, encoding="utf-8", newline="\n")
-
-    def img(name, alt, url=None, width="100%"):
+        width = "50%" if name.startswith(("site", "link")) else "100%"
         tag = f'<img src="cards/{name}.svg" width="{width}" align="top" alt="{escape(alt)}">'
-        return f'<a href="{url}">{tag}</a>' if url else tag
-
+        html += f'<a href="{url}">{tag}</a>' if url else tag
     # one line, no spaces: the cards have to touch to read as a single sheet
-    sheet = "".join([
-        img("hero", "TryZ. " + " ".join(CFG["intro"])),
-        *(img(f"site-{i+1}", f'{s["name"]}. {s["line"]}', s["url"], "50%") for i, s in enumerate(sites)),
-        img("project", f'{p["name"]}. {" ".join(p["lines"])}', p["url"]),
-        img("year", "Contributions over the last year", f'https://github.com/{CFG["login"]}?tab=repositories'),
-        img("tools", "; ".join(f'{k}: {", ".join(v)}' for k, v in CFG["tools"])),
-    ])
-    (ROOT / "README.md").write_text(f"<p>{sheet}</p>\n", encoding="utf-8", newline="\n")
-    print({k: f"{len(v) // 1024} KB" for k, v in files.items()})
+    (ROOT / "README.md").write_text(f"<p>{html}</p>\n", encoding="utf-8", newline="\n")
+    print({name: f"{len(data) // 1024} KB" for name, data, _, _ in sheet})
 
 
 if __name__ == "__main__":

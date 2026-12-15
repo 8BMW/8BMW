@@ -1,6 +1,6 @@
 {
   "login": "8BMW",
-  "intro": ["I test web applications for security holes,", "then write up how to fix what I find."],
+  "name": "TryZ",
   "sites": [
     {
       "art": "bat",
@@ -28,9 +28,28 @@
       ["license", "MIT"]
     ]
   },
-  "tools": [
-    ["languages", ["Python", "TypeScript", "C#"]],
-    ["building with", ["React", "FastAPI", ".NET"]],
-    ["working on", ["web security", "API testing", "OSINT"]]
+  "about": [
+    ["862dc8c", "2026-12-13", "building StrxEye, a local-first OSINT workbench"],
+    ["09324e7", "2026-10-31", "shipped StrxEye 1.0.0 for Windows, Linux and macOS"],
+    ["a2adcaa", "2026-10-31", "wired 44 public sources into one evidence graph"],
+    ["init", "2022-03-03", "joined GitHub"]
+  ],
+  "stack": [
+    ["python", "Python"],
+    ["typescript", "TypeScript"],
+    ["react", "React"],
+    ["fastapi", "FastAPI"],
+    ["vite", "Vite"],
+    ["tailwind", "Tailwind"],
+    ["javascript", "JavaScript"],
+    ["html", "HTML"],
+    ["css", "CSS"],
+    ["pytest", "Pytest"],
+    ["actions", "Actions"],
+    ["stix", "STIX 2.1"]
+  ],
+  "links": [
+    ["globe", "tryz.pro", "https://tryz.pro"],
+    ["download", "Get StrxEye", "https://github.com/8BMW/StrxEye/releases/latest"]
   ]
 }
