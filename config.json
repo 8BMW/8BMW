@@ -1,0 +1,36 @@
+{
+  "login": "8BMW",
+  "intro": ["I test web applications for security holes,", "then write up how to fix what I find."],
+  "sites": [
+    {
+      "art": "bat",
+      "name": "tryz.pro",
+      "line": "Recon, auth flows and APIs.",
+      "note": "visit",
+      "url": "https://tryz.pro"
+    },
+    {
+      "art": "mask",
+      "name": "ruvqx.live",
+      "line": "A static reverse engineering workbench.",
+      "note": "coming soon",
+      "url": "https://ruvqx.live"
+    }
+  ],
+  "project": {
+    "name": "StrxEye",
+    "lines": ["An OSINT and threat-intel tool", "that runs on your own machine."],
+    "url": "https://github.com/8BMW/StrxEye",
+    "facts": [
+      ["sources", "44, all public"],
+      ["runs on", "Windows, Linux, macOS"],
+      ["stack", "Python, React"],
+      ["license", "MIT"]
+    ]
+  },
+  "tools": [
+    ["languages", ["Python", "TypeScript", "C#"]],
+    ["building with", ["React", "FastAPI", ".NET"]],
+    ["working on", ["web security", "API testing", "OSINT"]]
+  ]
+}
