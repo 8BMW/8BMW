@@ -107,6 +107,78 @@ def svg(w, h, label, body, css="", top=False, corner=""):
             f'<g clip-path="url(#c)">{body}</g></svg>')
 
 
+MOON = (690, 122)
+
+
+def moon():
+    """A small pixel crescent, lit from the lower left."""
+    cx, cy = MOON
+    k, size, out, cells = 2.3, 22, {}, {}
+    for gy in range(size):
+        for gx in range(size):
+            x, y = gx + .5, gy + .5
+            rim = 10 - math.hypot(x - 11, y - 11)
+            cut = math.hypot(x - 14.6, y - 7.2) - 8.6
+            if rim >= 0 and cut >= 0:
+                cells[gx, gy] = rim, cut
+    for (gx, gy), (rim, cut) in cells.items():
+        # skip lone pixels so the tips stay clean
+        if sum((gx + dx, gy + dy) in cells for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) < 2:
+            continue
+        x, y = gx + .5, gy + .5
+        if math.hypot(x - 4.6, y - 12.6) < 1.25 or math.hypot(x - 7.6, y - 16.4) < .75:
+            col = "#a39f96"
+        elif rim < 1.4 or cut < .9:
+            col = "#f4f2ec"
+        else:
+            col = "#d9d5cc"
+        out.setdefault((0, col), []).append((cx + (gx - 11) * k, cy + (gy - 11) * k, k, k))
+    glow = f'<circle class="h" cx="{cx}" cy="{cy}" r="78" fill="url(#mg)"/>'
+    return f'<g class="l"{after(1.4)}>{glow}{squares(out, .35)}</g>'
+
+
+def sky(rows, h, top, c, axis):
+    """Stars only where the figure is not, so none sit inside the hood."""
+    rnd, stars, spots = random.Random(11), "", []
+    edges = [(row.find(next(ch for ch in row if ch != "0")), len(row.rstrip("0")) - 1) for row in rows]
+
+    def clear(x, y):
+        if (y < 56 and (x < 120 or x > W - 120)) or (y > h - 56 and (x < 64 or x > W - 64)):
+            return False
+        if math.hypot(x - MOON[0], y - MOON[1]) < 52:
+            return False
+        if any(math.hypot(x - a, y - b) < 18 for a, b in spots):
+            return False
+        gx, gy = (x - W / 2) / c + axis, (y - top) / c
+        for r in range(int(gy) - 2, int(gy) + 3):
+            if 0 <= r < len(rows) and edges[r][0] - 4 <= gx <= edges[r][1] + 4:
+                return False
+        return True
+
+    # a few brighter four-point stars first
+    for x, y in [(118, 168), (764, 236), (176, 262)]:
+        assert clear(x, y), (x, y)
+        spots.append((x, y))
+        d = (f"M{x - .45} {y - 6}h.9v12h-.9z M{x - 6} {y - .45}h12v.9h-12z M{x - 1.2} {y - 1.2}h2.4v2.4h-2.4z")
+        stars += f'<path class="z" style="animation-delay:{rnd.uniform(0, 4):.1f}s" fill="#f4f2ec" d="{d}"/>'
+
+    while len(spots) < 73:
+        x, y = rnd.uniform(28, W - 28), 26 + (h - 52) * rnd.random() ** 1.6
+        if not clear(x, y):
+            continue
+        spots.append((x, y))
+        roll = rnd.random()
+        s, col = (2.2, "#f4f2ec") if roll > .9 else (1.6, "#cfcbc3") if roll > .55 else (1.1, "#8a877f")
+        anim = f"animation:t {rnd.uniform(2.6, 6.5):.1f}s {rnd.uniform(0, 6):.1f}s ease-in-out infinite"
+        stars += f'<rect x="{x:.1f}" y="{y:.1f}" width="{s}" height="{s}" fill="{col}" style="{anim}"/>'
+
+    # now and then one falls, out in the open sky on the left
+    fall = (f'<g transform="translate(262 64) rotate(152)"><g class="m">'
+            f'<rect x="-96" y="-.6" width="96" height="1.2" fill="url(#tg)"/>'
+            f'<rect x="-1.6" y="-1.1" width="2.2" height="2.2" fill="#f4f2ec"/></g></g>')
+    return f'<g class="l"{after(.3)}>{stars}</g>' + moon() + fall
+
+
 HERO_CSS = """
 .f{animation:f 9s 4s steps(1) infinite}
 @keyframes f{0%,91%,93.6%,100%{transform:none}91.6%{transform:translate(-3px,0)}92.4%{transform:translate(2px,-1px)}93%{transform:translate(-1px,1px)}}
@@ -116,10 +188,15 @@ HERO_CSS = """
 @keyframes s{0%{transform:translateY(-80px)}55%,100%{transform:translateY(560px)}}
 .o{opacity:0;animation:o 1.4s 2.6s ease-out forwards}
 @keyframes o{to{opacity:1}}
-.y{transform-box:fill-box;transform-origin:center;animation:y 7s 4.2s infinite}
-@keyframes y{0%,46%,50%,100%{transform:none}48%{transform:scaleY(.1)}}
-.p{animation:p 3.2s 4s ease-in-out infinite}
-@keyframes p{50%{opacity:.55}}
+.l{animation:l 2.4s ease-out backwards}
+@keyframes l{from{opacity:0}}
+@keyframes t{50%{opacity:.12}}
+.z{transform-box:fill-box;transform-origin:center;animation:z 5s ease-in-out infinite}
+@keyframes z{50%{opacity:.35;transform:scale(.5)}}
+.h{animation:h 7s ease-in-out infinite}
+@keyframes h{50%{opacity:.45}}
+.m{opacity:0;animation:m 15s 7s linear infinite}
+@keyframes m{0%{opacity:0;transform:none}1.5%{opacity:1}7%,100%{opacity:0;transform:translateX(210px)}}
 .b{animation:b 1.2s 2.6s steps(1) infinite}
 @keyframes b{50%{opacity:0}}
 .k{stroke-dasharray:44;stroke-dashoffset:44;animation:k .9s cubic-bezier(.2,.7,.1,1) forwards}
@@ -151,17 +228,8 @@ def hero():
 
     # the lit cloth glitches now and then, with a red ghost slipping off it
     ghost = "".join(f"M{x:.2f} {y:.2f}h{c-.7:.2f}v{c-.7:.2f}h-{c-.7:.2f}z" for cells in face.values() for x, y, _, _ in cells)
-    body = squares(groups, .7)
+    body = sky(rows, h, top, c, axis) + squares(groups, .7)
     body += f'<g class="o"><path class="g" fill="{RED}" d="{ghost}"/></g><g class="f">{squares(face, .7)}</g>'
-
-    # something is looking back from inside the hood
-    eyes = ""
-    for ex in (54, 62):
-        x, y = at(ex, 30)
-        eyes += f"M{x:.2f} {y:.2f}h{2 * c - .7:.2f}v{c - 1.6:.2f}h-{2 * c - .7:.2f}z"
-    gx, gy = at(59, 30.4)
-    body += (f'<g class="o"><ellipse class="p" cx="{gx:.1f}" cy="{gy:.1f}" rx="46" ry="16" fill="url(#eg)"/>'
-             f'<g class="p"><path class="y" fill="#ff2d20" d="{eyes}"/></g></g>')
 
     # a slow red sweep down the figure
     body += (f'<g class="s"><rect y="-70" width="{W}" height="70" fill="url(#sg)"/>'
@@ -178,8 +246,10 @@ def hero():
 
     defs = (f'<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{RED}" stop-opacity="0"/>'
             f'<stop offset="1" stop-color="{RED}" stop-opacity=".13"/></linearGradient>'
-            f'<radialGradient id="eg"><stop offset="0" stop-color="#ff2d20" stop-opacity=".35"/>'
-            f'<stop offset="1" stop-color="#ff2d20" stop-opacity="0"/></radialGradient></defs>')
+            f'<radialGradient id="mg"><stop offset="0" stop-color="#f4f2ec" stop-opacity=".10"/>'
+            f'<stop offset="1" stop-color="#f4f2ec" stop-opacity="0"/></radialGradient>'
+            f'<linearGradient id="tg"><stop offset="0" stop-color="#f4f2ec" stop-opacity="0"/>'
+            f'<stop offset="1" stop-color="#f4f2ec" stop-opacity=".85"/></linearGradient></defs>')
     return svg(W, h, CFG["name"], defs + body, HERO_CSS, top=True)
 
 
