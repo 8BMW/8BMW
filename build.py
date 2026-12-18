@@ -17,8 +17,6 @@ OUT = ROOT / "cards"
 W, PAD = 840, 40
 BG, INK, DIM, LINE, RED = "#0a0a09", "#e9e6df", "#8a877f", "#24231f", "#d0120c"
 FIGURE = [None, "#1b1a18", "#2a2926", "#393733", "#4b4843", "#615d56", "#a39f96", "#cfcbc3", "#f4f2ec"]
-BAT = {1: "#2a2926", 2: "#55524b", 3: "#97938a", 5: INK, 9: RED}
-MASK = {"d": "#292824", "r": RED, "w": "#f4f2ec"}
 YEAR = {"NONE": "#171614", "FIRST_QUARTILE": "#45433e", "SECOND_QUARTILE": "#77736a",
         "THIRD_QUARTILE": "#aeaaa0", "FOURTH_QUARTILE": "#f4f2ec"}
 
@@ -109,10 +107,34 @@ def svg(w, h, label, body, css="", top=False, corner=""):
             f'<g clip-path="url(#c)">{body}</g></svg>')
 
 
+HERO_CSS = """
+.f{animation:f 9s 4s steps(1) infinite}
+@keyframes f{0%,91%,93.6%,100%{transform:none}91.6%{transform:translate(-3px,0)}92.4%{transform:translate(2px,-1px)}93%{transform:translate(-1px,1px)}}
+.g{opacity:0;animation:g 9s 4s steps(1) infinite}
+@keyframes g{0%,91%,93.6%,100%{opacity:0;transform:none}91.6%{opacity:.75;transform:translate(5px,0)}92.4%{opacity:.5;transform:translate(-4px,1px)}93%{opacity:.3;transform:translate(3px,0)}}
+.s{animation:s 9s 3s cubic-bezier(.45,0,.55,1) infinite;transform:translateY(-80px)}
+@keyframes s{0%{transform:translateY(-80px)}55%,100%{transform:translateY(560px)}}
+.o{opacity:0;animation:o 1.4s 2.6s ease-out forwards}
+@keyframes o{to{opacity:1}}
+.y{transform-box:fill-box;transform-origin:center;animation:y 7s 4.2s infinite}
+@keyframes y{0%,46%,50%,100%{transform:none}48%{transform:scaleY(.1)}}
+.p{animation:p 3.2s 4s ease-in-out infinite}
+@keyframes p{50%{opacity:.55}}
+.b{animation:b 1.2s 2.6s steps(1) infinite}
+@keyframes b{50%{opacity:0}}
+.k{stroke-dasharray:44;stroke-dashoffset:44;animation:k .9s cubic-bezier(.2,.7,.1,1) forwards}
+@keyframes k{to{stroke-dashoffset:0}}
+"""
+
+
 def hero():
-    rows, rnd, groups = ART["figure"], random.Random(3), {}
+    rows, rnd, groups, face = ART["figure"], random.Random(3), {}, {}
     n, c, top = len(rows[0]), 4.6, 34
     h, axis = round(top + len(rows) * c), 57
+
+    def at(x, y):
+        return W / 2 + (x - axis) * c, top + y * c
+
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
             t = int(ch)
@@ -122,53 +144,43 @@ def hero():
                 if rnd.random() > (min(x, n - 1 - x) + 2) / 12 + max(0, 60 - y) / 30:
                     continue
                 delay = round((1 - y / len(rows)) * 1.1 + rnd.random() * .8, 1)
+                groups.setdefault((delay, FIGURE[t]), []).append((*at(x, y), c, c))
             else:
                 delay = round(1.9 + (x - 40) * .025, 1)
-            groups.setdefault((delay, FIGURE[t]), []).append((W / 2 + (x - axis) * c, top + y * c, c, c))
-    return svg(W, h, CFG["name"], squares(groups, .7), top=True)
+                face.setdefault((delay, FIGURE[t]), []).append((*at(x, y), c, c))
 
+    # the lit cloth glitches now and then, with a red ghost slipping off it
+    ghost = "".join(f"M{x:.2f} {y:.2f}h{c-.7:.2f}v{c-.7:.2f}h-{c-.7:.2f}z" for cells in face.values() for x, y, _, _ in cells)
+    body = squares(groups, .7)
+    body += f'<g class="o"><path class="g" fill="{RED}" d="{ghost}"/></g><g class="f">{squares(face, .7)}</g>'
 
-def bat(cx, cy):
-    c, groups, eyes = 4.4, {}, ""
-    for x, y, w, h, t in ART["bat"]:
-        px, py = cx + (x - 39.5) * c, cy + (y - 16) * c
-        if t == 9 and y > 4:
-            eyes += f"M{px:.2f} {py:.2f}h{c*w-.7:.2f}v{c*h-.7:.2f}h-{c*w-.7:.2f}z"
-            continue
-        far = abs(x + w / 2 - 39.5)
-        groups.setdefault((round(.2 + far * .035, 1), BAT[5 if t == 9 else t]), []).append((px, py, w * c, h * c))
-    return squares(groups, .7) + f'<g class="i"{after(1.9)}><path class="e" fill="#ff2d20" d="{eyes}"/></g>'
+    # something is looking back from inside the hood
+    eyes = ""
+    for ex in (54, 62):
+        x, y = at(ex, 30)
+        eyes += f"M{x:.2f} {y:.2f}h{2 * c - .7:.2f}v{c - 1.6:.2f}h-{2 * c - .7:.2f}z"
+    gx, gy = at(59, 30.4)
+    body += (f'<g class="o"><ellipse class="p" cx="{gx:.1f}" cy="{gy:.1f}" rx="46" ry="16" fill="url(#eg)"/>'
+             f'<g class="p"><path class="y" fill="#ff2d20" d="{eyes}"/></g></g>')
 
+    # a slow red sweep down the figure
+    body += (f'<g class="s"><rect y="-70" width="{W}" height="70" fill="url(#sg)"/>'
+             f'<rect y="-1" width="{W}" height="1.2" fill="{RED}" opacity=".55"/></g>')
 
-def mask(cx, cy):
-    rows, c, groups = ART["mask"], 2.5, {}
-    mid_x, mid_y = len(rows[0]) / 2, len(rows) / 2
-    for y, row in enumerate(rows):
-        for x, ch in enumerate(row):
-            if ch == ".":
-                continue
-            if ch == "r":
-                delay = 1.1 + y * .011
-            else:
-                delay = (.2 if ch == "d" else .6) + math.hypot(x + .5 - mid_x, y - mid_y) * .012
-            groups.setdefault((round(delay, 1), MASK[ch]), []).append((cx + (x - mid_x) * c, cy + (y - mid_y) * c, c, c))
-    return squares(groups, .35)
+    # corner marks and a small rec light
+    m, a = 22, 16
+    for i, (x, y, dx, dy) in enumerate([(m, m, 1, 1), (W - m, m, -1, 1), (m, h - m, 1, -1), (W - m, h - m, -1, -1)]):
+        body += (f'<path class="k"{after(.2 + i * .08)} d="M{x} {y + dy * a}V{y}H{x + dx * a}" '
+                 f'fill="none" stroke="#615d56" stroke-width="1.2"/>')
+    body += mono(m + 26, m + 13, CFG["login"].lower(), 11.5, "#615d56", cls="i", delay=.6)
+    body += f'<rect class="b" x="{W - m - 58}" y="{m + 5}" width="7" height="7" fill="{RED}"/>'
+    body += mono(W - m - 26, m + 13, "rec", 11.5, "#615d56", anchor="end", cls="i", delay=.6)
 
-
-def site(s, right):
-    w, h = W // 2, 392
-    body = rule(0 if right else PAD, w - PAD if right else w)
-    if right:
-        body += f'<path d="M.5 0V{h}" stroke="{LINE}"/>'
-    body += {"bat": bat, "mask": mask}[s["art"]](w / 2, 152)
-    body += serif(PAD, 322, s["name"], 40, cls="u", delay=.5)
-    body += serif(PAD, 352, s["line"], 19, DIM, italic=True, cls="u", delay=.6)
-    soon = s["note"] != "visit"
-    body += mono(w - PAD - (0 if soon else 14), 320, s["note"], 13.5, RED if soon else DIM, "end")
-    if not soon:
-        body += arrow(w - PAD - 8, 320)
-    css = ".e{animation:e 3.6s 2.6s ease-in-out infinite}@keyframes e{50%{opacity:.35}}" if s["art"] == "bat" else ""
-    return svg(w, h, f'{s["name"]}. {s["line"]}', body, css)
+    defs = (f'<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{RED}" stop-opacity="0"/>'
+            f'<stop offset="1" stop-color="{RED}" stop-opacity=".13"/></linearGradient>'
+            f'<radialGradient id="eg"><stop offset="0" stop-color="#ff2d20" stop-opacity=".35"/>'
+            f'<stop offset="1" stop-color="#ff2d20" stop-opacity="0"/></radialGradient></defs>')
+    return svg(W, h, CFG["name"], defs + body, HERO_CSS, top=True)
 
 
 def project():
@@ -232,7 +244,7 @@ def about():
 def stack():
     items, per, c, rh = CFG["stack"], 6, 2.75, 104
     h = 92 + rh * math.ceil(len(items) / per) - 8
-    body = rule(PAD, W - PAD) + mono(PAD, 46, "stack", 13)
+    body = rule(PAD, W - PAD) + mono(PAD, 46, "stack", 13) + mono(W - PAD, 46, "what i write in", 13, "#55524b", "end")
     step = (W - 2 * PAD - 16 * c - 40) / (per - 1)
     for i, (key, label) in enumerate(items):
         x0, y0 = PAD + 20 + (i % per) * step, 82 + (i // per) * rh
@@ -245,6 +257,7 @@ def stack():
 
 
 GLYPH = {
+    "code": [".........", "#........", ".#.......", "..#......", "...#.....", "..#......", ".#.......", "#...#####", "........."],
     "globe": ["..#####..", ".#..#..#.", "#...#...#", "#########", "#...#...#", "#########", "#...#...#", ".#..#..#.", "..#####.."],
     "download": ["....#....", "....#....", "....#....", "....#....", ".#..#..#.", "..#.#.#..", "...###...", "#...#...#", "#########"],
 }
@@ -271,10 +284,9 @@ def main():
     OUT.mkdir(exist_ok=True)
     for old in OUT.glob("*.svg"):
         old.unlink()
-    cal, sites, p, links = calendar(), CFG["sites"], CFG["project"], CFG["links"]
+    cal, p, links = calendar(), CFG["project"], CFG["links"]
     sheet = [
-        ("hero", hero(), CFG["name"], sites[0]["url"]),
-        *((f"site-{i+1}", site(s, i == 1), f'{s["name"]}. {s["line"]}', s["url"]) for i, s in enumerate(sites)),
+        ("hero", hero(), CFG["name"], None),
         ("about", about(), "; ".join(r[2] for r in CFG["about"]), None),
         ("project", project(), f'{p["name"]}. {" ".join(p["lines"])}', p["url"]),
         ("stack", stack(), "Stack: " + ", ".join(label for _, label in CFG["stack"]), None),

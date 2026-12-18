@@ -1,55 +1,39 @@
 {
   "login": "8BMW",
-  "name": "TryZ",
-  "sites": [
-    {
-      "art": "bat",
-      "name": "tryz.pro",
-      "line": "Recon, auth flows and APIs.",
-      "note": "visit",
-      "url": "https://tryz.pro"
-    },
-    {
-      "art": "mask",
-      "name": "ruvqx.live",
-      "line": "A static reverse engineering workbench.",
-      "note": "coming soon",
-      "url": "https://ruvqx.live"
-    }
-  ],
+  "name": "8BMW",
   "project": {
     "name": "StrxEye",
-    "lines": ["An OSINT and threat-intel tool", "that runs on your own machine."],
+    "lines": ["My OSINT and threat intel tool.", "It runs on your machine, not mine."],
     "url": "https://github.com/8BMW/StrxEye",
     "facts": [
       ["sources", "44, all public"],
       ["runs on", "Windows, Linux, macOS"],
-      ["stack", "Python, React"],
+      ["built with", "Python, React"],
       ["license", "MIT"]
     ]
   },
   "about": [
-    ["862dc8c", "2026-12-13", "building StrxEye, a local-first OSINT workbench"],
-    ["09324e7", "2026-10-31", "shipped StrxEye 1.0.0 for Windows, Linux and macOS"],
-    ["a2adcaa", "2026-10-31", "wired 44 public sources into one evidence graph"],
-    ["init", "2022-03-03", "joined GitHub"]
+    ["862dc8c", "2026-12-13", "still working on StrxEye"],
+    ["09324e7", "2026-10-31", "StrxEye 1.0.0 is out for windows, linux and mac"],
+    ["a2adcaa", "2026-10-31", "hooked 44 public sources into one graph"],
+    ["init", "2022-03-03", "made this account"]
   ],
   "stack": [
     ["python", "Python"],
-    ["typescript", "TypeScript"],
-    ["react", "React"],
-    ["fastapi", "FastAPI"],
-    ["vite", "Vite"],
-    ["tailwind", "Tailwind"],
+    ["c", "C"],
+    ["cpp", "C++"],
+    ["go", "Go"],
+    ["rust", "Rust"],
+    ["asm", "Assembly"],
+    ["bash", "Bash"],
+    ["powershell", "PowerShell"],
     ["javascript", "JavaScript"],
-    ["html", "HTML"],
-    ["css", "CSS"],
-    ["pytest", "Pytest"],
-    ["actions", "Actions"],
-    ["stix", "STIX 2.1"]
+    ["typescript", "TypeScript"],
+    ["sql", "SQL"],
+    ["ruby", "Ruby"]
   ],
   "links": [
-    ["globe", "tryz.pro", "https://tryz.pro"],
+    ["code", "Source", "https://github.com/8BMW/StrxEye"],
     ["download", "Get StrxEye", "https://github.com/8BMW/StrxEye/releases/latest"]
   ]
 }
